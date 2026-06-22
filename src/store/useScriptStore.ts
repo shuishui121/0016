@@ -409,7 +409,7 @@ export const useScriptStore = create<ScriptState>((set, get) => ({
       `${sourceVersion.name}（编辑中）`,
       'editing',
       {
-        ...sourceVersion.metadata,
+        ...(sourceVersion.metadata as Record<string, string>),
       }
     );
     editingVersion.id = editingVersionId;
@@ -466,7 +466,7 @@ export const useScriptStore = create<ScriptState>((set, get) => ({
         newContent,
         editingVersion.name,
         'editing',
-        sourceVersion?.metadata || {}
+        sourceVersion?.metadata ? { ...(sourceVersion.metadata as Record<string, string>) } : {}
       );
       updatedVersion.id = editingVersion.id;
 
@@ -511,7 +511,7 @@ export const useScriptStore = create<ScriptState>((set, get) => ({
       newName,
       'edited',
       {
-        ...sourceVersion.metadata,
+        ...(sourceVersion.metadata as Record<string, string>),
         publisher: sourceVersion.metadata.publisher
           ? `${sourceVersion.metadata.publisher} (修订版)`
           : '修订版',

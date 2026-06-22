@@ -90,15 +90,32 @@ export const VersionColumn: React.FC<VersionColumnProps> = ({
             </span>
           )}
         </div>
-        {canRemove && onRemove && (
-          <button
-            onClick={onRemove}
-            className="p-1 rounded opacity-50 hover:opacity-100 hover:bg-black/10 dark:hover:bg-white/20 transition-all"
-            title="移除该版本"
-          >
-            <X size={14} />
-          </button>
-        )}
+        <div className="flex items-center gap-1">
+          {canEdit && onStartEdit && version.source !== 'editing' && (
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                onStartEdit(version.id);
+              }}
+              className="p-1 rounded opacity-70 hover:opacity-100 hover:bg-blue-100 dark:hover:bg-blue-900/30 transition-all text-blue-600 dark:text-blue-400"
+              title="编辑该版本"
+            >
+              <Edit3 size={14} />
+            </button>
+          )}
+          {canRemove && onRemove && (
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                onRemove();
+              }}
+              className="p-1 rounded opacity-50 hover:opacity-100 hover:bg-black/10 dark:hover:bg-white/20 transition-all"
+              title="移除该版本"
+            >
+              <X size={14} />
+            </button>
+          )}
+        </div>
       </div>
 
       <div

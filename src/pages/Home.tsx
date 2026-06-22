@@ -7,6 +7,7 @@ import { DiffLegend } from '@/components/common/DiffLegend';
 import { DiffModal } from '@/components/modals/DiffModal';
 import { ImportModal } from '@/components/modals/ImportModal';
 import { VersionColumn } from '@/components/reader/VersionColumn';
+import { EditorPanel } from '@/components/editor/EditorPanel';
 import type { Annotation, ScriptVersion, DiffSegment } from '@/types';
 import { AlertCircle } from 'lucide-react';
 
@@ -33,6 +34,7 @@ const Home: React.FC = () => {
     performanceStats,
     expandedTocIds,
     currentLine,
+    editSession,
     loadSampleVersions,
     addVersion,
     removeVersion,
@@ -52,6 +54,15 @@ const Home: React.FC = () => {
     loadFromLocalStorage,
     updateFps,
     setCurrentLine,
+    startEdit,
+    updateContent,
+    saveAsNewVersion,
+    acceptRevision,
+    rejectRevision,
+    acceptAllRevisions,
+    rejectAllRevisions,
+    toggleShowRevisions,
+    cancelEdit,
   } = useScriptStore();
 
   useTheme(theme, fontFamily);
@@ -68,6 +79,11 @@ const Home: React.FC = () => {
       .map((id) => versions.find((v) => v.id === id))
       .filter((v): v is ScriptVersion => v !== undefined);
   }, [versions, selectedVersionIds]);
+
+  const sourceVersion = useMemo(() => {
+    if (!editSession) return null;
+    return versions.find((v) => v.id === editSession.versionId) || null;
+  }, [editSession, versions]);
 
   const singleVersionHeight = useMemo(() => {
     return alignedRows.length * ROW_HEIGHT;
@@ -154,6 +170,10 @@ const Home: React.FC = () => {
     scrollToLine(lineNumber);
   }, [scrollToLine]);
 
+  const handleStartEdit = useCallback((versionId: string) => {
+    startEdit(versionId);
+  }, [startEdit]);
+
   const activeDiff = useMemo((): DiffSegment | null => {
     if (!activeDiffId) return null;
     return diffs.find((d) => d.id === activeDiffId) || null;
@@ -184,6 +204,67 @@ const Home: React.FC = () => {
   const getVersionOffsetY = (versionIndex: number): number => {
     return layout === 'horizontal' ? 0 : versionIndex * singleVersionHeight;
   };
+
+  if (editSession && sourceVersion) {
+    return (
+      <div
+        className="h-screen flex flex-col overflow-hidden"
+        style={{ backgroundColor: 'var(--bg-primary)', color: 'var(--text-primary)' }}
+      >
+        <Toolbar
+          theme={theme}
+          fontFamily={fontFamily}
+          layout={layout}
+          performanceStats={performanceStats}
+          isComputing={isComputing}
+          onThemeChange={setTheme}
+          onFontChange={setFontFamily}
+          onLayoutChange={setLayout}
+          onImport={() => setShowImportModal(true)}
+          onLoadSample={loadSampleVersions}
+        />
+
+        <div className="flex-1 flex overflow-hidden">
+          <SidebarTree
+            toc={toc}
+            versions={versions}
+            selectedVersionIds={selectedVersionIds}
+            expandedIds={expandedTocIds}
+            currentLine={currentLine}
+            sidebarCollapsed={sidebarCollapsed}
+            onToggleNode={toggleTocNode}
+            onNavigate={handleNavigate}
+            onToggleSidebar={toggleSidebar}
+            onToggleVersion={toggleVersionSelection}
+            onRemoveVersion={removeVersion}
+            onOpenImport={() => setShowImportModal(true)}
+          />
+
+          <div className="flex-1 flex flex-col overflow-hidden">
+            <EditorPanel
+              editSession={editSession}
+              sourceVersion={sourceVersion}
+              onContentChange={updateContent}
+              onAcceptRevision={acceptRevision}
+              onRejectRevision={rejectRevision}
+              onAcceptAll={acceptAllRevisions}
+              onRejectAll={rejectAllRevisions}
+              onToggleShowRevisions={toggleShowRevisions}
+              onSaveAsNewVersion={saveAsNewVersion}
+              onCancel={cancelEdit}
+            />
+          </div>
+        </div>
+
+        {showImportModal && (
+          <ImportModal
+            onClose={() => setShowImportModal(false)}
+            onImport={addVersion}
+          />
+        )}
+      </div>
+    );
+  }
 
   if (selectedVersions.length < 2) {
     return (
@@ -336,6 +417,8 @@ const Home: React.FC = () => {
                         onAnnotationClick={handleAnnotationClick}
                         onRemove={() => removeVersion(version.id)}
                         canRemove={selectedVersions.length > 2}
+                        onStartEdit={handleStartEdit}
+                        canEdit={version.source !== 'editing'}
                         globalScrollTop={scrollTop}
                         viewportHeight={viewportHeight}
                         versionOffsetY={getVersionOffsetY(idx)}
