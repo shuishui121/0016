@@ -113,3 +113,47 @@ export interface VirtualScrollState {
   offsetY: number;
   totalHeight: number;
 }
+
+export type RevisionType = 'insert' | 'delete' | 'replace';
+
+export interface Revision {
+  id: string;
+  type: RevisionType;
+  oldText: string;
+  newText: string;
+  startPos: number;
+  endPos: number;
+  author: string;
+  timestamp: number;
+  accepted: boolean | null;
+  lineNumber?: number;
+}
+
+export interface CursorPosition {
+  line: number;
+  column: number;
+  offset: number;
+}
+
+export interface TextSelection {
+  start: CursorPosition;
+  end: CursorPosition;
+  text: string;
+}
+
+export interface EditSession {
+  versionId: string;
+  editingVersionId: string;
+  content: string;
+  originalContent: string;
+  cursorPosition: CursorPosition | null;
+  selections: TextSelection[];
+  revisions: Revision[];
+  isEditing: boolean;
+  showRevisions: boolean;
+  lastModified: number;
+  author: string;
+}
+
+export type ExportFormat = 'html' | 'markdown';
+

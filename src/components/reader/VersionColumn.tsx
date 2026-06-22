@@ -1,14 +1,11 @@
 import React from 'react';
 import type { ScriptVersion, AlignedRow, LineDiffMarker, Annotation } from '@/types';
 import { LineContent } from './LineContent';
-import { X } from 'lucide-react';
+import { X, Edit3 } from 'lucide-react';
 
 interface VersionColumnProps {
   version: ScriptVersion;
   rows: AlignedRow[];
-  visibleStartIndex: number;
-  visibleEndIndex: number;
-  offsetY: number;
   rowHeight: number;
   markers: LineDiffMarker[] | undefined;
   annotations: Annotation[];
@@ -18,14 +15,17 @@ interface VersionColumnProps {
   onAnnotationClick?: (annotation: Annotation) => void;
   onRemove?: () => void;
   canRemove?: boolean;
+  onStartEdit?: (versionId: string) => void;
+  canEdit?: boolean;
+  globalScrollTop: number;
+  viewportHeight: number;
+  versionOffsetY?: number;
+  overscan?: number;
 }
 
 export const VersionColumn: React.FC<VersionColumnProps> = ({
   version,
   rows,
-  visibleStartIndex,
-  visibleEndIndex,
-  offsetY,
   rowHeight,
   markers,
   annotations,
@@ -35,7 +35,26 @@ export const VersionColumn: React.FC<VersionColumnProps> = ({
   onAnnotationClick,
   onRemove,
   canRemove = false,
+  onStartEdit,
+  canEdit = true,
+  globalScrollTop,
+  viewportHeight,
+  versionOffsetY = 0,
+  overscan = 15,
 }) => {
+  const localScrollTop = Math.max(0, globalScrollTop - versionOffsetY);
+
+  const visibleStartIndex = React.useMemo(() => {
+    return Math.max(0, Math.floor(localScrollTop / rowHeight) - overscan);
+  }, [localScrollTop, rowHeight, overscan]);
+
+  const visibleEndIndex = React.useMemo(() => {
+    return Math.min(
+      rows.length,
+      Math.ceil((localScrollTop + viewportHeight) / rowHeight) + overscan
+    );
+  }, [localScrollTop, viewportHeight, rowHeight, overscan, rows.length]);
+
   const visibleRows = React.useMemo(() => {
     return rows.slice(visibleStartIndex, visibleEndIndex).map((row, idx) => ({
       row,
@@ -83,48 +102,41 @@ export const VersionColumn: React.FC<VersionColumnProps> = ({
       </div>
 
       <div
-        className="flex-1 relative overflow-hidden"
-        style={{ backgroundColor: 'var(--bg-primary)' }}
+        className="flex-1 relative"
+        style={{ backgroundColor: 'var(--bg-primary)', overflow: 'visible' }}
       >
-        <div
-          style={{
-            transform: `translate3d(0, ${offsetY}px, 0)`,
-            position: 'absolute',
-            top: 0,
-            left: 0,
-            right: 0,
-            willChange: 'transform',
-          }}
-        >
-          {visibleRows.map(({ row, index }) => {
-            const line = row.versionLines[version.id];
-            const lineNumber = line?.lineNumber || index + 1;
+        {visibleRows.map(({ row, index }) => {
+          const line = row.versionLines[version.id];
+          const lineNumber = line?.lineNumber || index + 1;
 
-            return (
-              <div
-                key={row.id}
-                style={{
-                  height: rowHeight,
-                  boxSizing: 'border-box',
-                  width: '100%',
-                }}
-                className={row.hasDiff ? 'bg-amber-50/30 dark:bg-amber-900/10' : ''}
-              >
-                <LineContent
-                  line={line}
-                  markers={markers}
-                  versionId={version.id}
-                  lineNumber={lineNumber}
-                  annotations={annotations}
-                  showLineNumbers={showLineNumbers}
-                  onDiffClick={onDiffClick}
-                  onAnnotationClick={onAnnotationClick}
-                  activeDiffId={activeDiffId}
-                />
-              </div>
-            );
-          })}
-        </div>
+          return (
+            <div
+              key={row.id}
+              style={{
+                height: rowHeight,
+                boxSizing: 'border-box',
+                width: '100%',
+                position: 'absolute',
+                top: index * rowHeight,
+                left: 0,
+                right: 0,
+              }}
+              className={row.hasDiff ? 'bg-amber-50/30 dark:bg-amber-900/10' : ''}
+            >
+              <LineContent
+                line={line}
+                markers={markers}
+                versionId={version.id}
+                lineNumber={lineNumber}
+                annotations={annotations}
+                showLineNumbers={showLineNumbers}
+                onDiffClick={onDiffClick}
+                onAnnotationClick={onAnnotationClick}
+                activeDiffId={activeDiffId}
+              />
+            </div>
+          );
+        })}
       </div>
     </div>
   );

@@ -18,7 +18,7 @@ export const DiffHighlighter: React.FC<DiffHighlighterProps> = ({
 }) => {
   if (!line) {
     return (
-      <div className="w-full h-8 border-2 border-dashed border-gray-400 rounded opacity-50" />
+      <div className="w-full h-full border-2 border-dashed rounded opacity-40" style={{ borderColor: 'var(--border-color)' }} />
     );
   }
 

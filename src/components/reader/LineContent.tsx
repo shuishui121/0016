@@ -33,11 +33,11 @@ export const LineContent: React.FC<LineContentProps> = ({
     if (!line) return '';
     switch (line.type) {
       case 'zhe':
-        return 'font-bold text-lg mt-4 mb-2';
+        return 'font-bold';
       case 'qupai':
-        return 'font-semibold text-base mt-3 mb-1';
+        return 'font-semibold';
       case 'title':
-        return 'font-bold text-xl';
+        return 'font-bold';
       case 'stage':
         return 'italic';
       case 'speech':
@@ -48,7 +48,7 @@ export const LineContent: React.FC<LineContentProps> = ({
   };
 
   return (
-    <div className={`flex items-start gap-2 py-1 px-2 hover:bg-black/5 dark:hover:bg-white/5 transition-colors ${getLineTypeClass()}`}>
+    <div className={`flex items-start gap-2 px-2 py-0.5 h-full overflow-hidden hover:bg-black/5 dark:hover:bg-white/5 transition-colors ${getLineTypeClass()}`}>
       {showLineNumbers && (
         <span
           className="select-none text-right opacity-50 text-xs flex-shrink-0 pt-0.5"

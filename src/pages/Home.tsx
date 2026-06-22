@@ -10,7 +10,7 @@ import { VersionColumn } from '@/components/reader/VersionColumn';
 import type { Annotation, ScriptVersion, DiffSegment } from '@/types';
 import { AlertCircle } from 'lucide-react';
 
-const ROW_HEIGHT = 32;
+const ROW_HEIGHT = 36;
 const OVERSCAN = 15;
 
 const Home: React.FC = () => {
@@ -69,24 +69,15 @@ const Home: React.FC = () => {
       .filter((v): v is ScriptVersion => v !== undefined);
   }, [versions, selectedVersionIds]);
 
-  const visibleStartIndex = useMemo(() => {
-    return Math.max(0, Math.floor(scrollTop / ROW_HEIGHT) - OVERSCAN);
-  }, [scrollTop]);
-
-  const visibleEndIndex = useMemo(() => {
-    return Math.min(
-      alignedRows.length,
-      Math.ceil((scrollTop + viewportHeight) / ROW_HEIGHT) + OVERSCAN
-    );
-  }, [scrollTop, viewportHeight, alignedRows.length]);
-
-  const offsetY = useMemo(() => {
-    return Math.max(0, visibleStartIndex * ROW_HEIGHT);
-  }, [visibleStartIndex]);
-
-  const totalHeight = useMemo(() => {
+  const singleVersionHeight = useMemo(() => {
     return alignedRows.length * ROW_HEIGHT;
   }, [alignedRows.length]);
+
+  const totalHeight = useMemo(() => {
+    return layout === 'horizontal'
+      ? singleVersionHeight
+      : singleVersionHeight * selectedVersions.length;
+  }, [layout, singleVersionHeight, selectedVersions.length]);
 
   useEffect(() => {
     loadFromLocalStorage();
@@ -172,13 +163,27 @@ const Home: React.FC = () => {
     e.stopPropagation();
   }, []);
 
-  const contentLayoutClass = layout === 'horizontal'
-    ? 'flex flex-row h-full'
-    : 'flex flex-col h-full';
+  const columnsContainerClass = layout === 'horizontal'
+    ? 'flex flex-row'
+    : 'flex flex-col';
 
-  const columnWidthClass = layout === 'horizontal'
-    ? `flex-1 min-w-0`
-    : 'w-full h-auto';
+  const getColumnWrapperStyle = (versionIndex: number): React.CSSProperties => {
+    if (layout === 'horizontal') {
+      return { height: '100%', flex: 1, minWidth: 0 };
+    }
+    return {
+      width: '100%',
+      height: `${singleVersionHeight}px`,
+      position: 'absolute',
+      top: `${versionIndex * singleVersionHeight}px`,
+      left: 0,
+      right: 0,
+    };
+  };
+
+  const getVersionOffsetY = (versionIndex: number): number => {
+    return layout === 'horizontal' ? 0 : versionIndex * singleVersionHeight;
+  };
 
   if (selectedVersions.length < 2) {
     return (
@@ -308,33 +313,33 @@ const Home: React.FC = () => {
                 }}
               >
                 <div
-                  className={contentLayoutClass}
+                  className={columnsContainerClass}
                   style={{
-                    transform: `translate3d(0, ${offsetY}px, 0)`,
                     position: 'absolute',
                     top: 0,
                     left: 0,
                     right: 0,
-                    willChange: 'transform',
+                    height: layout === 'horizontal' ? '100%' : `${totalHeight}px`,
                   }}
                 >
                   {selectedVersions.map((version, idx) => (
-                    <div key={version.id} className={columnWidthClass} style={{ height: layout === 'vertical' ? `${100 / selectedVersions.length}%` : '100%' }}>
+                    <div key={version.id} style={getColumnWrapperStyle(idx)}>
                       <VersionColumn
                         version={version}
                         rows={alignedRows}
-                        visibleStartIndex={visibleStartIndex}
-                        visibleEndIndex={visibleEndIndex}
-                        offsetY={0}
                         rowHeight={ROW_HEIGHT}
                         markers={lineMarkers[version.id]}
                         annotations={annotations}
-                        showLineNumbers={idx === 0}
+                        showLineNumbers={idx === 0 || layout === 'vertical'}
                         activeDiffId={activeDiffId}
                         onDiffClick={handleDiffClick}
                         onAnnotationClick={handleAnnotationClick}
                         onRemove={() => removeVersion(version.id)}
                         canRemove={selectedVersions.length > 2}
+                        globalScrollTop={scrollTop}
+                        viewportHeight={viewportHeight}
+                        versionOffsetY={getVersionOffsetY(idx)}
+                        overscan={OVERSCAN}
                       />
                     </div>
                   ))}

@@ -380,23 +380,45 @@ function computeCharDiffsForRow(
   }
 
   const nonNullVersions = versionIds.filter((vid) => row.versionLines[vid] !== null);
+  const missingVersions = versionIds.filter((vid) => row.versionLines[vid] === null);
+
+  if (diffType === 'unique') {
+    for (const vid of nonNullVersions) {
+      const line = row.versionLines[vid]!;
+      const diffId = generateId();
+      segments.push({
+        id: diffId,
+        type: 'unique',
+        content: line.content,
+        versionIds: nonNullVersions,
+        startLine: line.lineNumber,
+        endLine: line.lineNumber,
+        startChar: 0,
+        endChar: line.content.length,
+      });
+      markers[vid].segments.push({
+        start: 0,
+        end: line.content.length,
+        type: 'unique',
+        diffId,
+      });
+    }
+    return { segments, markers };
+  }
 
   if (diffType === 'missing') {
-    const missingVersions = versionIds.filter((vid) => row.versionLines[vid] === null);
-    const presentVersions = versionIds.filter((vid) => row.versionLines[vid] !== null);
+    const presentVersions = nonNullVersions;
 
     if (presentVersions.length === 0) {
       return { segments, markers };
     }
-
-    const content = row.versionLines[presentVersions[0]]!.content;
 
     for (const vid of presentVersions) {
       const line = row.versionLines[vid]!;
       const diffId = generateId();
       segments.push({
         id: diffId,
-        type: 'variation',
+        type: 'missing',
         content: line.content,
         versionIds: presentVersions,
         startLine: line.lineNumber,
@@ -407,7 +429,7 @@ function computeCharDiffsForRow(
       markers[vid].segments.push({
         start: 0,
         end: line.content.length,
-        type: 'variation',
+        type: 'missing',
         diffId,
       });
     }
